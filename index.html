@@ -104,7 +104,7 @@ function validate(listings) {
   if (!Array.isArray(listings) || post?.kind!=='t3' ||
       !/^[a-z0-9]+$/i.test(post?.data?.id || '') || typeof post.data.title!=='string' ||
       !Array.isArray(listings[1]?.data?.children)) {
-    throw new Error('Expected Reddit post and comment listings. Check the Shortcut’s JSON response and Base64 inputs.');
+    throw new Error(`Expected Reddit post and comment listings. Check the Shortcut’s JSON response and Base64 inputs. Reddit response: ${listings}`);
   }
   return post.data;
 }
