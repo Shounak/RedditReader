@@ -161,8 +161,8 @@ function age(seconds) {
 function metadata(d) {
   return ['▲ '+(d.score??d.ups??''),'u/'+(d.author||'[unknown]'),age(d.created_utc||d.created)].filter(Boolean).join(' · ');
 }
-function render(listings) {
-  const post=validate(listings), root=$('thread');root.replaceChildren();
+function render(post,comments) {
+  const root=$('thread');root.replaceChildren();
   document.title=post.title+' · Reddit Reader';
   root.append(
     element('p',post.subreddit_name_prefixed||''),
@@ -178,7 +178,7 @@ function render(listings) {
     paragraph.append(link);root.append(paragraph);
   }
   root.append(element('hr'),element('h2','Comments'));
-  const stack=listings[1].data.children.slice().reverse().map(item=>({item,depth:0}));
+  const stack=comments.map(item=>({item,depth:0})).reverse();
   let count=0,omitted=false;
   while(stack.length && count<MAX_COMMENTS) {
     const {item,depth}=stack.pop();
@@ -203,7 +203,7 @@ async function route() {
       const parts=hash.slice('#/import/'.length).split('.');
       if(parts.length!==2)throw new Error('Import needs PostData.Comments: two Base64 values separated by one period.');
       const listings=parts.map(decodeListing), post=validate(listings);
-      render(listings);currentId=post.id.toLowerCase();
+      render(post,listings[1].data.children);currentId=post.id.toLowerCase();
       $('status').textContent='Saving thread…';
       try {
         await saveThread(currentId,post.title,JSON.stringify(listings));
@@ -219,9 +219,9 @@ async function route() {
       const id=hash.split('/')[2].toLowerCase(), record=await readThread(id);
       if(run!==generation)return;
       if(!record)throw new Error('This thread is not saved on this device, or was removed. Run the Shortcut from its Reddit page to restore it.');
-      const listings=JSON.parse(record.json);
-      if(validate(listings).id.toLowerCase()!==id)throw new Error('Saved thread ID mismatch. Please import it again.');
-      render(listings);currentId=id;$('status').textContent='';
+      const listings=JSON.parse(record.json), post=validate(listings);
+      if(post.id.toLowerCase()!==id)throw new Error('Saved thread ID mismatch. Please import it again.');
+      render(post,listings[1].data.children);currentId=id;$('status').textContent='';
     } else if(!hash || hash==='#/') {
       const rows=await allMetadata();if(run!==generation)return;
       $('saved').hidden=false;$('saved-list').replaceChildren();
